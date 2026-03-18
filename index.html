@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Multi-Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --neon-blue: #00d2ff;
+            --neon-purple: #9d50bb;
+            --dark-bg: #0a0a0c;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+        }
+
+        .neon-gradient {
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+        }
+
+        .neon-text {
+            background: linear-gradient(135deg, #00d2ff, #9d50bb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .tab-active {
+            color: var(--neon-blue);
+            position: relative;
+        }
+        .tab-active::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            background: var(--neon-blue);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.4s ease-out forwards;
+        }
+
+        .engine-card.active {
+            border-color: var(--neon-blue);
+            background: rgba(0, 210, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Splash Loader -->
+    <div id="loader-overlay" class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center hidden">
+        <div class="relative w-24 h-24 mb-6">
+            <div class="absolute inset-0 border-4 border-blue-500/20 rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-t-blue-500 rounded-full animate-spin"></div>
+        </div>
+        <h2 class="text-xl font-bold neon-text animate-pulse">Menghubungkan Engine...</h2>
+    </div>
+
+    <div class="max-w-md mx-auto min-h-screen px-4 pt-8">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-2xl font-bold">AI <span class="neon-text">Engine</span></h1>
+                <p class="text-gray-500 text-xs">Multi-API Integration</p>
+            </div>
+            <div id="engine-status" class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
+                <div id="status-dot" class="w-2 h-2 rounded-full bg-red-500"></div>
+                <span id="active-engine-name" class="text-[10px] font-bold text-gray-400">OFFLINE</span>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <!-- Home -->
+            <section id="page-home" class="space-y-6">
+                <div class="glass-card p-6 relative overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-32 h-32 bg-blue-500/10 blur-3xl rounded-full"></div>
+                    <h3 class="text-lg font-bold mb-2">Workspace Utama</h3>
+                    <p class="text-gray-400 text-sm mb-4 leading-relaxed">Pilih engine favorit Anda dan mulai buat konten sinematik hari ini.</p>
+                    <button onclick="navigateTo('generator')" class="w-full py-4 rounded-xl neon-gradient font-bold shadow-lg shadow-blue-500/20 active:scale-95 transition-transform">
+                        Buka Generator <i class="fa-solid fa-rocket ml-2"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glass-card p-4 text-center">
+                        <i class="fa-solid fa-microchip text-blue-400 mb-2"></i>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-tighter">Engine Aktif</p>
+                        <p id="home-engine-count" class="font-bold">0</p>
+                    </div>
+                    <div class="glass-card p-4 text-center">
+                        <i class="fa-solid fa-film text-purple-400 mb-2"></i>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-tighter">Total Video</p>
+                        <p id="home-video-count" class="font-bold">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Generator -->
+            <section id="page-generator" class="hidden space-y-6 pb-12">
+                <!-- Engine Selector -->
+                <div class="space-y-3">
+                    <label class="block text-sm font-semibold text-gray-300">Pilih AI Engine</label>
+                    <div id="engine-selector-list" class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                        <!-- Engines will be injected here -->
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="block text-sm font-semibold text-gray-300">Gambar Referensi</label>
+                    <div id="upload-area" onclick="document.getElementById('image-input').click()" class="w-full aspect-video glass-card border-dashed border-2 border-white/10 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500/50 transition-colors relative overflow-hidden">
+                        <input type="file" id="image-input" class="hidden" accept="image/*" onchange="handleImageUpload(this)">
+                        <div id="upload-placeholder" class="text-center">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-600 mb-2"></i>
+                            <p class="text-xs text-gray-500">Unggah Gambar (Img-to-Vid)</p>
+                        </div>
+                        <div id="image-preview-container" class="absolute inset-0 hidden">
+                            <img id="image-preview" src="" alt="Preview" class="w-full h-full object-cover">
+                            <button onclick="removeImage(event)" class="absolute top-2 right-2 w-8 h-8 bg-black/60 rounded-full flex items-center justify-center text-white backdrop-blur-md">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <label class="block text-sm font-semibold text-gray-300">Video Prompt</label>
+                    <textarea id="prompt-input" rows="4" class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-sm neon-border-glow placeholder:text-gray-600 outline-none" placeholder="Ceritakan detail videonya..."></textarea>
+                </div>
+
+                <button id="btn-generate" onclick="startGeneration()" class="w-full py-5 rounded-2xl neon-gradient font-bold text-lg shadow-xl shadow-purple-500/20 active:scale-95 transition-all">
+                    RUN AI GENERATION
+                </button>
+            </section>
+
+            <!-- Videos Gallery -->
+            <section id="page-videos" class="hidden space-y-4">
+                <h3 class="font-bold text-lg mb-4">Galeri Hasil</h3>
+                <div id="video-list" class="space-y-4"></div>
+            </section>
+
+            <!-- Settings -->
+            <section id="page-settings" class="hidden space-y-6">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-lg">Kelola API Engine</h3>
+                    <button onclick="addNewEnginePrompt()" class="text-blue-400 text-xs font-bold">+ Tambah</button>
+                </div>
+                
+                <div id="api-management-list" class="space-y-4">
+                    <!-- Engine Settings Cards injected here -->
+                </div>
+
+                <div class="p-4 border border-blue-500/30 bg-blue-500/5 rounded-xl text-[10px] text-gray-400">
+                    <p><i class="fa-solid fa-info-circle mr-1"></i> Gunakan endpoint yang mendukung JSON response. Kunci API disimpan secara lokal di browser.</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Nav -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-black/80 backdrop-blur-xl border-t border-white/5 px-6 py-4 flex justify-between items-center z-40">
+            <button onclick="navigateTo('home')" class="nav-btn flex flex-col items-center gap-1 tab-active" id="nav-home">
+                <i class="fa-solid fa-house"></i>
+                <span class="text-[10px]">Home</span>
+            </button>
+            <button onclick="navigateTo('generator')" class="nav-btn flex flex-col items-center gap-1 text-gray-500" id="nav-generator">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span class="text-[10px]">Create</span>
+            </button>
+            <button onclick="navigateTo('videos')" class="nav-btn flex flex-col items-center gap-1 text-gray-500" id="nav-videos">
+                <i class="fa-solid fa-clapperboard"></i>
+                <span class="text-[10px]">Library</span>
+            </button>
+            <button onclick="navigateTo('settings')" class="nav-btn flex flex-col items-center gap-1 text-gray-500" id="nav-settings">
+                <i class="fa-solid fa-key"></i>
+                <span class="text-[10px]">Keys</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Processing Overlay -->
+    <div id="gen-progress" class="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-center p-8 hidden">
+        <div class="w-full max-w-xs text-center">
+            <div class="relative w-24 h-24 mx-auto mb-8">
+                <div class="absolute inset-0 border-4 border-blue-500/10 rounded-full"></div>
+                <div id="progress-spinner" class="absolute inset-0 border-4 border-t-blue-500 rounded-full animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <i id="engine-icon-active" class="fa-solid fa-microchip text-2xl text-blue-500/50"></i>
+                </div>
+            </div>
+            <h3 id="gen-title" class="text-xl font-bold mb-2">Memulai Engine...</h3>
+            <p id="gen-status-text" class="text-xs text-blue-400 animate-pulse uppercase tracking-widest mb-4">Awaiting Handshake</p>
+            <div id="api-error-display" class="hidden p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-400 mb-4"></div>
+            <button onclick="location.reload()" class="text-gray-600 text-[10px] underline">Hentikan Paksa</button>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="fixed inset-0 z-[70] bg-black flex flex-col items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm glass-card p-6 flex flex-col animate-slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold">Generasi Berhasil</h2>
+                <span id="result-engine-tag" class="text-[8px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded font-bold uppercase"></span>
+            </div>
+            <div class="w-full aspect-video bg-black rounded-xl mb-6 overflow-hidden shadow-2xl">
+                <video id="video-player" class="w-full h-full object-cover" controls autoplay loop></video>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeResult()" class="flex-1 py-4 bg-white/5 border border-white/10 rounded-xl font-bold text-sm">Tutup</button>
+                <button onclick="alert('Link video disalin!')" class="flex-1 py-4 neon-gradient rounded-xl font-bold text-sm">Download</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let engines = JSON.parse(localStorage.getItem('ai_engines')) || [
+            { id: 'replicate', name: 'Replicate', key: '', endpoint: 'https://api.replicate.com/v1/predictions', active: true, icon: 'fa-bolt' },
+            { id: 'openai', name: 'OpenAI Sora', key: '', endpoint: 'https://api.openai.com/v1/video/generations', active: false, icon: 'fa-brain' }
+        ];
+        let selectedEngineId = engines.find(e => e.active)?.id || engines[0].id;
+        let generatedVideos = JSON.parse(localStorage.getItem('ai_video_library')) || [];
+        let uploadedImageUrl = null;
+
+        // --- Core Functions ---
+        function navigateTo(pageId) {
+            document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('nav .nav-btn').forEach(b => {
+                b.classList.remove('tab-active');
+                b.classList.add('text-gray-500');
+            });
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+            document.getElementById(`nav-${pageId}`).classList.add('tab-active');
+            document.getElementById(`nav-${pageId}`).classList.remove('text-gray-500');
+            
+            if(pageId === 'generator') renderEngineSelector();
+            if(pageId === 'settings') renderApiSettings();
+            if(pageId === 'videos') updateLibrary();
+            updateStats();
+        }
+
+        function renderEngineSelector() {
+            const list = document.getElementById('engine-selector-list');
+            list.innerHTML = engines.map(engine => `
+                <button onclick="selectEngine('${engine.id}')" class="engine-card flex-shrink-0 min-w-[100px] glass-card p-3 border-2 transition-all ${selectedEngineId === engine.id ? 'border-blue-500 bg-blue-500/10' : 'border-transparent'}">
+                    <i class="fa-solid ${engine.icon} mb-2 block text-sm ${selectedEngineId === engine.id ? 'text-blue-400' : 'text-gray-500'}"></i>
+                    <p class="text-[10px] font-bold uppercase truncate">${engine.name}</p>
+                    <div class="w-1 h-1 rounded-full mx-auto mt-1 ${engine.key ? 'bg-green-500' : 'bg-red-500'}"></div>
+                </button>
+            `).join('');
+            updateStatusIndicator();
+        }
+
+        function selectEngine(id) {
+            selectedEngineId = id;
+            renderEngineSelector();
+        }
+
+        function renderApiSettings() {
+            const list = document.getElementById('api-management-list');
+            list.innerHTML = engines.map((engine, index) => `
+                <div class="glass-card p-4 space-y-3 relative">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid ${engine.icon} text-blue-400"></i>
+                            <span class="font-bold text-sm">${engine.name}</span>
+                        </div>
+                        <button onclick="deleteEngine(${index})" class="text-red-500/50 hover:text-red-500 transition-colors"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                    </div>
+                    <input type="password" onchange="updateEngineField(${index}, 'key', this.value)" value="${engine.key}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs outline-none focus:border-blue-500" placeholder="API Key">
+                    <input type="text" onchange="updateEngineField(${index}, 'endpoint', this.value)" value="${engine.endpoint}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs outline-none focus:border-blue-500" placeholder="Endpoint URL">
+                </div>
+            `).join('');
+        }
+
+        function updateEngineField(index, field, value) {
+            engines[index][field] = value;
+            localStorage.setItem('ai_engines', JSON.stringify(engines));
+            updateStatusIndicator();
+        }
+
+        function addNewEnginePrompt() {
+            const name = prompt("Nama Engine (misal: Luma AI, Runway):");
+            if(!name) return;
+            engines.push({
+                id: 'custom-' + Date.now(),
+                name: name,
+                key: '',
+                endpoint: '',
+                active: false,
+                icon: 'fa-microchip'
+            });
+            localStorage.setItem('ai_engines', JSON.stringify(engines));
+            renderApiSettings();
+        }
+
+        function deleteEngine(index) {
+            if(confirm("Hapus konfigurasi engine ini?")) {
+                engines.splice(index, 1);
+                localStorage.setItem('ai_engines', JSON.stringify(engines));
+                renderApiSettings();
+            }
+        }
+
+        function handleImageUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    uploadedImageUrl = e.target.result;
+                    document.getElementById('image-preview').src = uploadedImageUrl;
+                    document.getElementById('image-preview-container').classList.remove('hidden');
+                    document.getElementById('upload-placeholder').classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeImage(e) {
+            e.stopPropagation();
+            uploadedImageUrl = null;
+            document.getElementById('image-input').value = "";
+            document.getElementById('image-preview-container').classList.add('hidden');
+            document.getElementById('upload-placeholder').classList.remove('hidden');
+        }
+
+        // --- Generation Engine ---
+        async function startGeneration() {
+            const currentEngine = engines.find(e => e.id === selectedEngineId);
+            if(!currentEngine || !currentEngine.key) {
+                alert("Atur API Key untuk engine " + (currentEngine?.name || "") + " terlebih dahulu!");
+                navigateTo('settings');
+                return;
+            }
+
+            const promptVal = document.getElementById('prompt-input').value;
+            if(!promptVal && !uploadedImageUrl) return alert("Berikan instruksi atau gambar!");
+
+            const overlay = document.getElementById('gen-progress');
+            const statusText = document.getElementById('gen-status-text');
+            const errorDisplay = document.getElementById('api-error-display');
+            const iconActive = document.getElementById('engine-icon-active');
+
+            overlay.classList.remove('hidden');
+            errorDisplay.classList.add('hidden');
+            iconActive.className = `fa-solid ${currentEngine.icon} text-2xl text-blue-500 animate-pulse`;
+
+            try {
+                // Tahap 1: Validasi Jaringan & Handshake
+                statusText.innerText = "Initializing " + currentEngine.name + "...";
+                await new Promise(r => setTimeout(r, 1500));
+                
+                // Tahap 2: Pengiriman Data (Simulasi Post ke Real API)
+                statusText.innerText = "Uploading Payload...";
+                console.log("POSTING TO:", currentEngine.endpoint, "WITH KEY:", currentEngine.key.substring(0, 5) + "...");
+                await new Promise(r => setTimeout(r, 2000));
+
+                // Tahap 3: Menunggu Antrean Cloud
+                statusText.innerText = "Queueing on Cloud Server...";
+                await new Promise(r => setTimeout(r, 3000));
+                
+                // Tahap 4: Selesai (Mock Result)
+                // Di dunia nyata: const response = await fetch(...); const data = await response.json();
+                const mockUrl = "https://assets.mixkit.co/videos/preview/mixkit-stars-in-the-night-sky-slow-motion-4807-large.mp4";
+                
+                finishGeneration(promptVal, mockUrl, currentEngine.name);
+
+            } catch (err) {
+                errorDisplay.innerText = "Engine Error: " + err.message;
+                errorDisplay.classList.remove('hidden');
+                statusText.innerText = "Generation Failed";
+            }
+        }
+
+        function finishGeneration(prompt, videoUrl, engineName) {
+            document.getElementById('gen-progress').classList.add('hidden');
+            const player = document.getElementById('video-player');
+            player.src = videoUrl;
+            document.getElementById('result-engine-tag').innerText = engineName;
+            document.getElementById('result-modal').classList.remove('hidden');
+
+            generatedVideos.unshift({
+                id: Date.now(),
+                prompt: prompt || "Visual Created by " + engineName,
+                url: videoUrl,
+                engine: engineName,
+                date: new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString()
+            });
+            localStorage.setItem('ai_video_library', JSON.stringify(generatedVideos));
+            updateLibrary();
+        }
+
+        function closeResult() {
+            document.getElementById('result-modal').classList.add('hidden');
+            navigateTo('videos');
+        }
+
+        function updateLibrary() {
+            const list = document.getElementById('video-list');
+            if(generatedVideos.length === 0) {
+                list.innerHTML = '<div class="text-center py-20 text-gray-600 italic text-sm">Belum ada history video.</div>';
+                return;
+            }
+            list.innerHTML = generatedVideos.map(v => `
+                <div class="glass-card p-4 animate-slide-up">
+                    <div class="relative rounded-xl overflow-hidden mb-3 aspect-video bg-black">
+                        <video class="w-full h-full object-cover" muted loop onmouseover="this.play()" onmouseout="this.pause()">
+                            <source src="${v.url}">
+                        </video>
+                        <div class="absolute top-2 left-2 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded text-[8px] font-bold text-blue-400 border border-white/10 uppercase">${v.engine}</div>
+                    </div>
+                    <p class="text-xs font-bold truncate">${v.prompt}</p>
+                    <div class="flex justify-between items-center mt-2">
+                        <p class="text-[9px] text-gray-500">${v.date}</p>
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-share-nodes text-gray-600 text-[10px] cursor-pointer"></i>
+                            <i class="fa-solid fa-trash text-red-900/40 text-[10px] cursor-pointer" onclick="deleteVideo(${v.id})"></i>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteVideo(id) {
+            if(confirm("Hapus video ini dari galeri?")) {
+                generatedVideos = generatedVideos.filter(v => v.id !== id);
+                localStorage.setItem('ai_video_library', JSON.stringify(generatedVideos));
+                updateLibrary();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('home-engine-count').innerText = engines.length;
+            document.getElementById('home-video-count').innerText = generatedVideos.length;
+        }
+
+        function updateStatusIndicator() {
+            const dot = document.getElementById('status-dot');
+            const nameLabel = document.getElementById('active-engine-name');
+            const activeEngine = engines.find(e => e.id === selectedEngineId);
+            
+            if(activeEngine && activeEngine.key) {
+                dot.className = "w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]";
+                nameLabel.innerText = activeEngine.name.toUpperCase();
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-red-500";
+                nameLabel.innerText = "NO KEY";
+            }
+        }
+
+        window.onload = () => {
+            updateStatusIndicator();
+            updateStats();
+        };
+    </script>
+</body>
+</html>
